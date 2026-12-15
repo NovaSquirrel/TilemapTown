@@ -766,8 +766,8 @@ class GadgetGiveItem(GadgetTrait):
 				item_object = get_entity_by_id(item_in_list, load_from_db=False)
 				if item_object:
 					rows.append("[li][bot-message-button=%s]%s[/bot-message-button][/li]" % (item_object.protocol_id(), noparse(item_object.name)))
-				if rows:
-					self.tell(user, "[ul]%s[/ul]" % "".join(rows))
+			if rows:
+				self.tell(user, "[ul]%s[/ul]" % "".join(rows))
 			return False
 		else:
 			item_id = random.choice(self.item_id_list)
