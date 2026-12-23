@@ -182,7 +182,7 @@ async def get_map(request):
 					c.execute('SELECT misc, compressed_misc FROM Entity_Ext WHERE id=?', (entity_id,))
 					ext_result = c.fetchone()
 					if ext_result != None:
-						entity_misc = decompress_entity_data(ext_result[0], ext_result[1]) or {}
+						entity_misc = loads_if_not_none(decompress_entity_data(ext_result[0], ext_result[1])) or {}
 						if "offset" in entity_misc:
 							entity_dict["offset"] = entity_misc["offset"]
 				# Including doodle board information in the response requires replicating a chunk of the logic in buildgadget.py
