@@ -487,7 +487,10 @@ Set text to display upon entry
 Allow the user to download the map as a text file
 
 /mapscreenshot
+/mapscreenshot with_users
+/mapscreenshot no_entities
 Renders the entire map as an image that you can download
+You can control whether or not entities are rendered in the image
 
 /mapbuild on/off
 Enable or disable building on the map

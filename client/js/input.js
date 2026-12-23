@@ -67,6 +67,7 @@ let alreadyShowedSign = false;
 let alreadyBumped = false;
 let waitingOnMapImagesCounter = 0; // Counts up every tick if nonzero
 let waitingOnMapImagesFor = null; // "export" or "screenshot"
+let mapScreenshotOption = null; // "" or "with_users" or "no_entities"
 let exportMapFilename = null;
 
 const OK_DRAW_DISTANCE = 5;
@@ -101,7 +102,12 @@ function runLocalCommand(t) {
 			waitingOnMapImagesFor = "export";
 		}
 		return true;
-	} else if (tl == "/mapscreenshot") {
+	} else if (tl === "/mapscreenshot" || tl === "/mapscreenshot no_entities" || tl === "/mapscreenshot with_users") {
+		mapScreenshotOption = "";
+		if (tl === "/mapscreenshot no_entities")
+			mapScreenshotOption = "no_entities";
+		if (tl === "/mapscreenshot with_users")
+			mapScreenshotOption = "with_users";
 		if (allMapImagesLoaded()) {
 			openMapScreenshot();
 		} else {
@@ -373,20 +379,71 @@ function openMapScreenshot() {
 	ctx.fillRect(0, 0, canvas.width, canvas.height);
 
 	let oldTimer = tenthOfSecondTimer;
+	let oldPlayerWho = PlayerWho;
+	PlayerWho = structuredClone(PlayerWho);
+	// Hide players
+	if (mapScreenshotOption !== "with_users")
+		for (let entityID in PlayerWho)
+			if (PlayerWho[entityID].in_user_list)
+				PlayerWho[entityID].y = -1;
 	tenthOfSecondTimer = 0;
+
 	for (let y=0; y<MyMap.Height; y++) {
 		for (let x=0; x<MyMap.Width; x++) {
 			let turfAtom = AtomFromName(MyMap.Tiles[x][y]);
-			drawTurf(ctx, x*16, y*16, turfAtom, MyMap, x, y);
+			let skipTurf = false;
+
+			try {
+				if (MyMap.WallpaperData?.hasWallpaper && !MyMap.Info["wallpaper"]["over_turf"]) {
+					skipTurf = drawWallpaperTile(ctx, x*16, y*16, turfAtom, MyMap, x, y);
+				}
+			} catch (error) {}
+
+			try {
+				if (turfAtom.over || !skipTurf) {
+					drawTurf(ctx, x*16, y*16, turfAtom, MyMap, x, y);
+				}
+			} catch (error) {}
+
+			try {
+				if (MyMap.WallpaperData?.hasWallpaper && MyMap.Info["wallpaper"]["over_turf"]) {
+					drawWallpaperTile(ctx, x*16, y*16, turfAtom, MyMap, x, y);
+				}
+			} catch (error) {}
+
 			let Objs = MyMap.Objs[x][y];
 			if (Objs.length) {
 				for (let o of Objs) {
-					drawObj(ctx, x*16, y*16, AtomFromName(o), MyMap, x, y);
+					if (o.over)
+						continue;
+					try {
+						drawObj(ctx, x*16, y*16, AtomFromName(o), MyMap, x, y);
+					} catch (error) {}
 				}
 			}
 		}
 	}
+
+	if(mapScreenshotOption !== "no_entities")
+		drawMapEntities(ctx, 0, 0, MyMap.Height * 16, MyMap.Width * 16, 0, 0, 0, 0);
+
+	for (let y=0; y<MyMap.Height; y++) {
+		for (let x=0; x<MyMap.Width; x++) {
+			let Objs = MyMap.Objs[x][y];
+			if (Objs.length) {
+				for (let o of Objs) {
+					if (!o.over)
+						continue;
+					try {
+						drawObj(ctx, x*16, y*16, AtomFromName(o), MyMap, x, y);
+					} catch (error) {}
+				}
+			}
+		}
+	}
+
 	tenthOfSecondTimer = oldTimer;
+	PlayerWho = oldPlayerWho;
 	document.getElementById("mapScreenshotWindow").style.display = "";
 }
 
