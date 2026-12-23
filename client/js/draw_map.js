@@ -398,7 +398,8 @@ function drawMapEntities(ctx, offsetX, offsetY, viewWidth, viewHeight, pixelCame
 				let myName = Mob.name;
 				let syncMove = false;
 				if (Mob.vehicle && Mob.passengers.includes(Mob.vehicle) && Mob.name <= PlayerWho[Mob.vehicle]?.name) {
-					myName = Mob.name + " + " + PlayerWho[Mob.vehicle].name;
+					if (Mob.name !== PlayerWho[Mob.vehicle].name)
+						myName = Mob.name + " + " + PlayerWho[Mob.vehicle].name;
 					syncMove = true;
 				}
 				if (!Mob.vehicle || syncMove) {
