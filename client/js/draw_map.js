@@ -394,18 +394,26 @@ function drawMapEntities(ctx, offsetX, offsetY, viewWidth, viewHeight, pixelCame
 			}
 
 			// carry text and nametags
-			if (IsMousedOver && !Mob.vehicle) {
-				if (Mob.passengers.length > 0) {
-					drawTextProportional(ctx, (Mob.x * 16) - pixelCameraX + 8 + MobOffset[0], (Mob.y * 16) - pixelCameraY - heightForPlayerStatus + MobOffset[1] - 16, true, Mob.name);
-					let carryNames = [];
-					for (let passenger_index of Mob.passengers) {
-						carryNames.push(PlayerWho[passenger_index].name);
-					}
-					let carryText = "and: " + carryNames.join(", ");
+			if (IsMousedOver) {
+				let myName = Mob.name;
+				let syncMove = false;
+				if (Mob.vehicle && Mob.passengers.includes(Mob.vehicle) && Mob.name <= PlayerWho[Mob.vehicle]?.name) {
+					myName = Mob.name + " + " + PlayerWho[Mob.vehicle].name;
+					syncMove = true;
+				}
+				if (!Mob.vehicle || syncMove) {
+					if (!syncMove && Mob.passengers.length > 0) {
+						drawTextProportional(ctx, (Mob.x * 16) - pixelCameraX + 8 + MobOffset[0], (Mob.y * 16) - pixelCameraY - heightForPlayerStatus + MobOffset[1] - 16, true, myName);
+						let carryNames = [];
+						for (let passenger_index of Mob.passengers) {
+							carryNames.push(PlayerWho[passenger_index].name);
+						}
+						let carryText = "and: " + carryNames.join(", ");
 
-					drawTextProportional(ctx, (Mob.x * 16) - pixelCameraX + 8 + MobOffset[0], (Mob.y * 16) - pixelCameraY - heightForPlayerStatus + MobOffset[1], true, carryText);
-				} else if(Mob.in_user_list && (!MousedOverEntityClickAvailable || !MousedOverEntityClickIsTilemap)) {
-					drawTextProportional(ctx, (Mob.x * 16) - pixelCameraX + 8 + MobOffset[0], (Mob.y * 16) - pixelCameraY - heightForPlayerStatus + MobOffset[1], true, Mob.name);
+						drawTextProportional(ctx, (Mob.x * 16) - pixelCameraX + 8 + MobOffset[0], (Mob.y * 16) - pixelCameraY - heightForPlayerStatus + MobOffset[1], true, carryText);
+					} else if(Mob.in_user_list && (!MousedOverEntityClickAvailable || !MousedOverEntityClickIsTilemap)) {
+						drawTextProportional(ctx, (Mob.x * 16) - pixelCameraX + 8 + MobOffset[0], (Mob.y * 16) - pixelCameraY - heightForPlayerStatus + MobOffset[1], true, myName);
+					}
 				}
 			}
 		} catch (error) {
