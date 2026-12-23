@@ -487,7 +487,7 @@ function tilesetUses(tileset) {
 function allMapImagesLoaded() {
 	function havePic(atom) {
 		let pic = atom.pic;
-		if (!pic)
+		if (!pic || typeof pic[0] === "string")
 			return true;
 		if (pic[0] in IconSheets && IconSheets[pic[0]].complete)
 			return true;
@@ -509,6 +509,14 @@ function allMapImagesLoaded() {
 				}
 			}
 		}
+	}
+	for (let entityID in PlayerWho) {
+		let Mob = PlayerWho[entityID];
+		let pic = Mob.pic;
+		if (!havePic(Mob)
+			|| entityID in PlayerImages && !PlayerImages[entityID].complete
+			|| entityID in PlayerMiniTilemapImages && !PlayerMiniTilemapImages[entityID].complete)
+			allLoaded = false;
 	}
 	FlushIconSheetRequestList();
 	return allLoaded && Object.keys(TilesetsRequested).length === 0 && (!MyMap.WallpaperImage || MyMap.WallpaperImage.complete);

@@ -22,11 +22,13 @@ let originalMapID, mapID, apiURL;
 let originalWebClientURL;
 let originalTouchClientURL;
 let mapsByID = {};
+let whoByID  = {};
 let DefaultPics = {};
 let zoomedIn = false;
 let haveServerResourcesYet = false;
 let edgeLinks = null;
 let originalMapCanvasWidth, originalMapCanvasHeight;
+let PlayerImages = {}, PlayerMiniTilemapImages = {}, PlayerAnimation = {};
 
 async function SendCmd(type, params) {
 	if (type === "IMG") {
@@ -263,21 +265,46 @@ async function loadMapInfo() {
 	}
 
 	// Get and parse the actual map
-	let mapResponse = await fetch(`${apiURL}v1/map/${mapID}?data=1`);
+	let mapResponse = await fetch(`${apiURL}v1/map/${mapID}?data=1&who=1`);
 	if (!mapResponse.ok) {
 		console.error(`Couldn't reach Tilemap Town API for map data (${mapID}): ${response.status}`);
 	} else {
 		const mapJson = await mapResponse.json();
 		const mapInfo = mapJson.info;
 		const mapData = mapJson.data;
+		const mapWho  = mapJson.who;
 
 		let map = new TownMap(mapInfo.size[0], mapInfo.size[1])
 		mapsByID[mapID] = map;
+		whoByID[mapID] = mapWho?.list;
 		map.Info = mapInfo;
 		edgeLinks = map.Info?.edge_links;
 		updateEdgeLinkButtons();
 		updateMapFields();
 		updateWallpaperOnMap(map);
+
+		// Search for custom entity images and mini tilemap images
+		for (let entityID in whoByID[mapID] ?? []) {
+			PlayerAnimation[entityID] = {
+				"walkTimer": 0,
+				"lastDirectionLR": 0,
+				"lastDirection4":  0,
+				"miniTilemapCanvas": null,
+				"miniTilemapDirty": true,
+			};
+
+			const pic = whoByID[mapID][entityID].pic;
+			if (pic != null && typeof pic[0] === "string" && pic[0] !== INTERNAL_TILESET_ID) {
+				let img = new Image();
+				img.src = pic[0];
+				PlayerImages[entityID] = img;
+			}
+			if (whoByID[mapID][entityID].mini_tilemap) {
+				let img = new Image();
+				img.src = whoByID[mapID][entityID].mini_tilemap.tileset_url;
+				PlayerMiniTilemapImages[entityID] = img;
+			}
+		}
 
 		const Fill = mapData.default;
 		const x1 = mapData.pos[0];
@@ -286,8 +313,8 @@ async function loadMapInfo() {
 		const y2 = mapData.pos[3];
 
 		// Clear out the area
-		for(let x=x1; x<=x2; x++) {
-			for(let y=y1; y<=y2; y++) {
+		for (let x=x1; x<=x2; x++) {
+			for (let y=y1; y<=y2; y++) {
 				map.Tiles[x][y] = Fill;
 				map.Objs[x][y] = [];
 			}
@@ -309,6 +336,12 @@ async function loadMapInfo() {
 
 function waitForImagesToLoad(timestamp) {
 	MyMap = mapsByID[mapID];
+	PlayerWho = whoByID[mapID] ?? {};
+
+	// Not used here, but needed for drawMapEntities
+	UserParticles = [];
+	MousedOverPlayers = [];
+
 	if (MyMap && allMapImagesLoaded()) {
 		let canvas = document.getElementById("mapCanvas");
 
@@ -353,6 +386,16 @@ function waitForImagesToLoad(timestamp) {
 							drawObj(ctx, x*16, y*16, AtomFromName(o), map, x, y);
 						} catch (error) {}
 					}
+				}
+			}
+		}
+
+		drawMapEntities(ctx, 0, 0, map.Height * 16, map.Width * 16, 0, 0, 0, 0);
+
+		for (let y=0; y<map.Height; y++) {
+			for (let x=0; x<map.Width; x++) {
+				let Objs = map.Objs[x][y];
+				if (Objs.length) {
 					for (let o of Objs) {
 						if (!o.over)
 							continue;

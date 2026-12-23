@@ -77,11 +77,12 @@ Sends information about all of the built-in tile types the server provides, as w
 Same information sent in "RSC" protocol messages.
 
 
------ GET /v1/map/MAP_ID?info=1&data=1 -----
+----- GET /v1/map/MAP_ID?info=1&data=1&who=1 -----
 Retrieves information about a map, unless it's private.
 If an authorization header is provided (see file upload section) you can access your own private maps.
 If info is nonzero, an "info" field is added (formatted as in "MAI" protocol messages.) Defaults to 1 if not provided.
 If data is nonzero, a "data" field is added (formatted as in "MAP" protocol messages.) Defaults to 0 if not provided.
+If who is nonzero, a "who" field is added (formatted as in "WHO" protocol messages). Defaults to 0 if not provided.
 
 Example response:
 {
@@ -111,6 +112,35 @@ Example response:
 		"obj": [
 			[1,1,["flower2"],[2,2,["easyrpg:bush"]]
 		]
+	},
+	"who": {
+		"list": {
+			"327": {
+				"id": 327,
+				"type": "generic",
+				"name": "Slime",
+				"pic": [-1, 4, 6],
+				"x": 10, "y": 50, "dir": 2
+			},
+			"1235": {
+				"id": 1235,
+				"type": "gadget",
+				"name": "new item",
+				"pic": [0, 0, 91],
+				"x": 65, "y": 79, "dir": 2,
+				"mini_tilemap": {
+					"map_size": [16, 32],
+					"tile_size": [4, 2],
+					"transparent_tile": -1,
+					"offset": [8, 0],
+					"tileset_url": "http://localhost:8000/img/mini_tilemap/bitmap.png",
+					"visible": true,
+				},
+				"mini_tilemap_data": {
+					"data": [ (data here) ]
+				}
+			}
+		}
 	}
 }
 

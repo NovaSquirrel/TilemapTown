@@ -180,9 +180,9 @@ function drawMapEntities(ctx, offsetX, offsetY, viewWidth, viewHeight, pixelCame
 				return z_a - z_b;
 			if (a.y == b.y && ((a.particle && !b.particle) || (!a.particle || b.particle)))
 				return a.particle ? 1 : -1;
-			if (!b.is_following && a.passengers.includes(b.id)) {
+			if (!b.is_following && a.passengers && a.passengers.includes(b.id)) {
 				return -1;
-			} else if (!a.is_following && b.passengers.includes(a.id)) {
+			} else if (!a.is_following && b.passengers && b.passengers.includes(a.id)) {
 				return 1;
 			}
 			return (a.y > b.y) ? 1 : -1;

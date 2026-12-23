@@ -103,6 +103,8 @@ Permissions:
 	                          - "forward_message_types" - string - types of messages that should be forwarded; JSON array
 	                          - "status" - string - status to show in the user list
 	                          - "status_message" - string - status message to show in the user list
+							  - "draw_layer" - integer - entities are drawn on top of entities with a lower draw_layer regardless of Y position
+							  - "verbs" - list of strings - commands that you can /tell this entity in order to ask it to do something
 	compressed_misc - blob    - misc data that has been compressed, where the original "misc" field now specifies what compression algorithm is used
 
 

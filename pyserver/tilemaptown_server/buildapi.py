@@ -156,6 +156,64 @@ async def get_map(request):
 
 					data["info"] = map.map_info()
 					data["data"] = {'pos': from_db['pos'], 'default': from_db['default'], 'turf': from_db['turf'], 'obj': from_db['obj']}
+
+		if int(request.query.get('who', 0)):
+			who = {}
+			data["who"] = {"list": who}
+			# Get the information from the database instead of RAM for extra privacy
+			c = Database.cursor()
+			c.execute('SELECT id, type, name, pic, position, have_ext, data, compressed_data FROM Entity WHERE location=? AND type!=?', (map.db_id, entity_type['user']))
+			result = c.fetchall()
+			for entity_id, entity_db_type, entity_name, entity_pic, entity_position, entity_have_ext, entity_data, entity_compressed_data in result:
+				entity_pic = loads_if_not_none(entity_pic)
+				entity_position = loads_if_not_none(entity_position)
+				if entity_position == None:
+					continue
+				entity_dict = {
+					"id":   entity_id,
+					"type": entity_type_name[entity_db_type],
+					"name": entity_name,
+					"pic":  entity_pic,
+					"x":    entity_position[0],
+					"y":    entity_position[1],
+					"dir":  entity_position[2] if len(entity_position) > 2 else 2,
+				}
+				if entity_have_ext:
+					c.execute('SELECT misc, compressed_misc FROM Entity_Ext WHERE id=?', (load_id,))
+					ext_result = c.fetchone()
+					if ext_result != None:
+						entity_misc = decompress_entity_data(ext_result[0], ext_result[1]) or {}
+						if "offset" in entity_misc:
+							entity_dict["offset"] = entity_misc["offset"]
+				# Including doodle board information in the response requires replicating a chunk of the logic in buildgadget.py
+				if entity_db_type == entity_type['gadget']:
+					entity_data = loads_if_not_none(decompress_entity_data(entity_data, entity_compressed_data))
+					entity_compressed_data = None
+					if entity_data and "data" in entity_data:
+						for trait_type, trait_data in entity_data["data"]:
+							if trait_type == "doodle_board":
+								map_size = trait_data.get("map_size", [8,16])
+								map_width = max(1, min(16, map_size[0]))
+								map_height = max(1, min(32, map_size[1]))
+								offset = trait_data.get("offset", [0,0])
+
+								tileset_url = trait_data.get("tileset_url")
+								if not tileset_url:
+									tileset_url = "bitmap_db32.png" if trait_data.get("map_mode") == "2x1" else "bitmap.png"
+								if not tileset_url.startswith("https://") and not tileset_url.startswith("http://"):
+									tileset_url = Config["Server"]["ResourceIMGBase"] + "mini_tilemap/" + tileset_url
+
+								entity_dict["mini_tilemap"] = GlobalData['who_mini_tilemap']({
+									"map_size": [map_width, map_height],
+									"tile_size": [2, 1] if trait_data.get("map_mode") == "2x1" else [4,2],
+									"transparent_tile": -1,
+									"offset": offset,
+									"tileset_url": tileset_url,
+								}, max_map_width=16, max_map_height=32)
+								entity_dict["mini_tilemap_data"] = GlobalData['who_mini_tilemap_data']( {"data": trait_data.get("data")} )
+								break
+				who[entity_id] = entity_dict
+
 	except:
 		pass
 	return web.json_response(data, headers=CORS_HEADERS)
