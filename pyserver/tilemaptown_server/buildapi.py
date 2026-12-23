@@ -179,7 +179,7 @@ async def get_map(request):
 					"dir":  entity_position[2] if len(entity_position) > 2 else 2,
 				}
 				if entity_have_ext:
-					c.execute('SELECT misc, compressed_misc FROM Entity_Ext WHERE id=?', (load_id,))
+					c.execute('SELECT misc, compressed_misc FROM Entity_Ext WHERE id=?', (entity_id,))
 					ext_result = c.fetchone()
 					if ext_result != None:
 						entity_misc = decompress_entity_data(ext_result[0], ext_result[1]) or {}
