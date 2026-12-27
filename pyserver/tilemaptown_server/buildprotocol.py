@@ -611,16 +611,19 @@ def fn_EML(connection, map, client, arg, context):
 			# todo: definitely needs some limits in place to prevent abuse!
 
 			# Get a list of all the people to mail
-			recipient_ids = set(find_db_id_by_username(x) for x in arg['send']['to'])
-			recipient_string = ','.join([str(x) for x in recipient_ids])
+			recipient_ids = set(find_db_id_by_username(_) for _ in arg['send']['to'])
+			recipient_string = ','.join([str(_) for _ in recipient_ids])
+			if any(_.startswith("~") for _ in arg["send"]["to"]):
+				connection.protocol_error(context, text='Guests don\'t have mail, so you can\'t mail guests', code='not_found')
+				return
 			arg["send"] = remove_invalid_dict_fields(arg["send"], {
-				"to":       str,
+				#"to":       str,
 				"subject":  str,
 				"contents": str,
 			})
-			arg["send"]["to"] = [find_username_by_db_id(x) for x in recipient_ids]
+			arg["send"]["to"] = [find_username_by_db_id(_) for _ in recipient_ids]
 
-			if any(x == None for x in recipient_ids):
+			if any(_ == None for _ in arg["send"]["to"]):
 				connection.protocol_error(context, text='Couldn\'t find one or more users you wanted to mail', code='not_found')
 				return
 
@@ -629,6 +632,7 @@ def fn_EML(connection, map, client, arg, context):
 			arg["send"]["timestamp"] = datetime.datetime.now(datetime.timezone.utc).isoformat()
 
 			failed_count = 0
+			compressed_mail_contents = zlib.compress(arg['send']['contents'].encode())
 
 			# Send everyone their mail
 			for id in recipient_ids:
@@ -658,7 +662,7 @@ def fn_EML(connection, map, client, arg, context):
 							failed_count += 1
 							continue
 
-				c.execute("INSERT INTO Mail (owner_id, sender_id, recipients, subject, contents, compressed_contents, created_at, flags) VALUES (?, ?, ?, ?, ?, ?, ?, ?)", (id, client.db_id, recipient_string, arg['send']['subject'], "zlib", zlib.compress(arg['send']['contents'].encode()), datetime.datetime.now(datetime.timezone.utc), 0))
+				c.execute("INSERT INTO Mail (owner_id, sender_id, recipients, subject, contents, compressed_contents, created_at, flags) VALUES (?, ?, ?, ?, ?, ?, ?, ?)", (id, client.db_id, recipient_string, arg['send']['subject'], "zlib", compressed_mail_contents, datetime.datetime.now(datetime.timezone.utc), 0))
 
 				# Is that person online? tell them!
 				if recipient_connection:
@@ -666,7 +670,7 @@ def fn_EML(connection, map, client, arg, context):
 					recipient_connection.send("EML", {'receive': arg['send']})
 
 			# Give the sender a copy of the mail that was sent, and tell them about it
-			c.execute("INSERT INTO Mail (owner_id, sender_id, recipients, subject, contents, created_at, flags) VALUES (?, ?, ?, ?, ?, ?, ?)", (client.db_id, client.db_id, recipient_string, arg['send']['subject'], arg['send']['contents'], datetime.datetime.now(datetime.timezone.utc), 2))
+			c.execute("INSERT INTO Mail (owner_id, sender_id, recipients, subject, contents, compressed_contents, created_at, flags) VALUES (?, ?, ?, ?, ?, ?, ?, ?)", (client.db_id, client.db_id, recipient_string, arg['send']['subject'], "zlib", compressed_mail_contents, datetime.datetime.now(datetime.timezone.utc), 2))
 			arg['send']['id'] = c.execute('SELECT last_insert_rowid()').fetchone()[0]
 			client.send("EML", {'sent': arg["send"] }) # Tell the sender their mail sent
 
