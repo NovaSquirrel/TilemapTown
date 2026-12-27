@@ -2,7 +2,7 @@
 
 I'm happy to accept help with Tilemap Town. You can request features or report bugs, and you can contribute code, graphics, and audio.
 
-Your contribution must not contain any code, graphics, or audio that was created with generative AI. You may adapt art that you didn't create but have permission to use (such as art from [OpenGameArt](https://opengameart.org/) but you must specify where they came from and who the artist was, and that art must not have been made with AI.
+Your contribution must not contain any code, graphics, or audio that was created with generative AI. You may adapt art that you didn't create but have permission to use (such as art from [OpenGameArt](https://opengameart.org/)) but you must specify where they came from and who the artist was, and that art must not have been made with AI.
 
 By contributing art, you are agreeing to allow me to distribute it as part of Tilemap Town. If you want to, you can license it in a way where it can be distributed as part of Tilemap Town but can't be reused for other projects without your permission.
 
