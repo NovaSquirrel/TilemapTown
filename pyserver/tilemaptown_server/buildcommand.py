@@ -2232,7 +2232,8 @@ def fn_login(map, client, context, arg):
 	else:
 		connection = client.connection()
 		if connection:
-			connection.login(filter_username(params[0]), params[1], client)
+			if not connection.login(filter_username(params[0]), params[1], client):
+				write_to_connect_log("Failed login for \"%s\" from %s" % (filter_username(params[0]), connection.ip))
 
 @cmd_command(no_entity_needed=True, privilege_level="no_scripts")
 def fn_disconnect(map, client, context, arg):

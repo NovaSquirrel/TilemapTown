@@ -1242,7 +1242,7 @@ def fn_IDN(connection, map, client, arg, context):
 	if arg != {} and "username" in arg and "password" in arg:
 		# Log into an existing account
 		if not connection.login(filter_username(arg["username"]), arg["password"], new_client, override_map=override_map, announce_login=False):
-			write_to_connect_log("Failed login for "+filter_username(arg["username"]))
+			write_to_connect_log("Failed login for \"%s\" from %s" % (filter_username(arg["username"]), connection.ip))
 			connection.finish_batch()
 			if hasattr(connection, 'login_fail_reason'):
 				connection.disconnect(reason="BadLogin " + connection.login_fail_reason)
