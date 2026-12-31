@@ -34,10 +34,19 @@ def get_tile_properties(tile):
 	else:
 		tileset = ''
 		name = s[0]
-	tileset = tilesets.get(tileset)
-	if tileset == None:
+	if tileset in bad_tilesets:
 		return None
-	return tileset.get(name)
+	tileset_data = tilesets.get(tileset)
+	if tileset_data == None:
+		data = get_api('tsd/%s' % tileset)
+		if data == None:
+			bad_tilesets.add(tileset)
+			return None
+		if isinstance(data['data'], str):
+			data['data'] = json.loads(data['data'])
+		tilesets[tileset] = data['data']
+		return data['data'].get(tileset)
+	return tileset_data.get(name)
 
 # Get the actual Pillow image from an image ID
 def get_image(image_id):
@@ -82,6 +91,7 @@ maps_by_id = {}
 url_for_img_id = {}
 image_for_img_id = {}
 tilesets = {}
+bad_tilesets = set()
 
 # .--------------------------------------------------------
 # | Process server_resources
@@ -109,6 +119,8 @@ class Map(object):
 
 	def is_turf_autotile_match(self, t, x, y):
 		other = get_tile_properties(self.get_turf_for_autotile(t, x, y))
+		if not other:
+			return False
 		if t.get('autotile_class') and other.get('autotile_class_edge') and t['autotile_class'] == other['autotile_class_edge']:
 			return True
 		if t.get('autotile_class'):
